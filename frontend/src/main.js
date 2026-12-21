@@ -1,5 +1,6 @@
 import './style.css';
 import { api, auth } from './api.js';
+import { team, kelas, kelompok } from './team.js';
 
 const app = document.getElementById('app');
 const rupiah = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
@@ -25,8 +26,8 @@ function shell(content, active) {
   const u = auth.user;
   const link = (href, text) => `<a href="#${href}" class="${active === href ? 'active' : ''}">${text}</a>`;
   const links = u?.role === 'admin'
-    ? link('/admin', 'Dashboard') + link('/admin/menu', 'Menu') + link('/admin/orders', 'Pesanan') + link('/admin/users', 'Pengguna')
-    : link('/menu', 'Menu') + link('/cart', `Keranjang (${cartCount()})`) + link('/orders', 'Riwayat');
+    ? link('/admin', 'Dashboard') + link('/admin/menu', 'Menu') + link('/admin/orders', 'Pesanan') + link('/admin/users', 'Pengguna') + link('/tim', 'Tim')
+    : link('/menu', 'Menu') + link('/cart', `Keranjang (${cartCount()})`) + link('/orders', 'Riwayat') + link('/tim', 'Tim');
   app.innerHTML = `
     <nav class="navbar"><span class="brand">Kantin Kampus</span>${links}<span class="spacer"></span>
       <span>${esc(u?.nama)} (${esc(u?.role)})</span><a href="#/login" id="logout">Logout</a></nav>
@@ -42,6 +43,7 @@ function loginPage() {
     <label>Password</label><input name="password" type="password" required placeholder="••••••••">
     <p><button class="btn block">Login</button></p></form>
     <p class="hint">Belum punya akun? <a href="#/register">Register</a></p>
+    <p class="hint"><a href="#/tim">Tentang Tim</a></p>
     <p class="hint">Demo: admin@kantin.ac.id / admin123 &nbsp;|&nbsp; budi@student.ac.id / budi123</p></div>`;
   $('#f').onsubmit = guard(async (e) => {
     e.preventDefault();
@@ -59,7 +61,7 @@ function registerPage() {
     <label>Password</label><input name="password" type="password" minlength="6" required>
     <label>Konfirmasi password</label><input name="konfirmasi" type="password" required>
     <p><button class="btn block">Daftar</button></p></form>
-    <p class="hint">Sudah punya akun? <a href="#/login">Login</a></p></div>`;
+    <p class="hint">Sudah punya akun? <a href="#/login">Login</a> &nbsp;|&nbsp; <a href="#/tim">Tentang Tim</a></p></div>`;
   $('#f').onsubmit = guard(async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -228,8 +230,30 @@ async function adminUsers() {
   });
 }
 
+// ---------- halaman profil tim (khusus Tugas 12) ----------
+function teamPage() {
+  const initials = (n) => n.split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+  const links = (k) => [k.github && `<a href="${esc(k.github)}" target="_blank" rel="noopener">GitHub</a>`, k.email && `<a href="mailto:${esc(k.email)}">${esc(k.email)}</a>`].filter(Boolean).join(' · ');
+  const body = `<h1>Tentang Tim</h1>
+    <p class="muted">Kelompok <b>${esc(kelompok)}</b> · Kelas ${esc(kelas)} · Komputasi Awan dan Terdistribusi, Telkom University.<br>
+    Halaman ini dibuat untuk Tugas 12 (deploy front-end ke Vercel).</p>
+    <div class="grid team">${team.map((m) => `
+      <article class="card member">
+        <div class="avatar" aria-hidden="true">${esc(initials(m.nama))}</div>
+        <h2>${esc(m.nama)}</h2>
+        <div class="nick">"${esc(m.panggilan)}" · ${esc(m.nim)}</div>
+        <span class="chip active role">${esc(m.peran)}</span>
+        <p class="bio">${esc(m.bio)}</p>
+        <ul>${m.kontribusi.map((k) => `<li>${esc(k)}</li>`).join('')}</ul>
+        ${links(m.kontak) ? `<div class="contact">${links(m.kontak)}</div>` : ''}
+      </article>`).join('')}</div>`;
+  if (auth.user) shell(body, '/tim');
+  else app.innerHTML = `<main class="container">${body}<p style="margin-top:20px"><a class="btn ghost" style="text-decoration:none" href="#/login">← Kembali ke Login</a></p></main>`;
+}
+
 // ---------- router ----------
 const routes = {
+  '/tim': { page: teamPage, public: true, always: true },
   '/login': { page: loginPage, public: true },
   '/register': { page: registerPage, public: true },
   '/menu': { page: menuPage }, '/cart': { page: cartPage }, '/orders': { page: ordersPage },
@@ -242,7 +266,7 @@ async function router() {
   const route = routes[path] || routes['/login'];
   const u = auth.user;
   if (!route.public && !auth.token) { location.hash = '#/login'; return; }
-  if (route.public && auth.token && u) { location.hash = u.role === 'admin' ? '#/admin' : '#/menu'; return; }
+  if (route.public && !route.always && auth.token && u) { location.hash = u.role === 'admin' ? '#/admin' : '#/menu'; return; }
   if (route.admin && u?.role !== 'admin') { location.hash = '#/menu'; return; }
   if (!route.admin && !route.public && u?.role === 'admin') { location.hash = '#/admin'; return; }
   try { await route.page(); } catch (e) { toast(e.message, true); }

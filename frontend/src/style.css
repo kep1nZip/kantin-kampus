@@ -76,3 +76,15 @@ td { padding: 10px; border-bottom: 1px solid #F3F4F6; font-size: 14px; vertical-
 .form-grid { display: grid; gap: 0 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 600px) { .navbar { padding: 10px 12px; gap: 8px; } .container { padding: 16px 12px 80px; } }
+
+/* halaman tim (Tugas 12) */
+.muted { color: var(--muted); margin: 0 0 20px; line-height: 1.6; }
+.grid.team { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.member { text-align: center; }
+.member h2 { margin: 12px 0 2px; font-size: 16px; }
+.member .nick { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.member .avatar { width: 72px; height: 72px; border-radius: 50%; margin: 4px auto 0; display: grid; place-items: center; font-family: var(--font-main); font-weight: 700; font-size: 24px; color: #fff; background: linear-gradient(135deg, var(--main), var(--main-dark)); }
+.member .role { cursor: default; font-size: 12px; }
+.member .bio { font-size: 13px; color: var(--muted); margin: 12px 0 8px; }
+.member ul { text-align: left; font-size: 13px; padding-left: 18px; margin: 8px 0 0; line-height: 1.5; }
+.member .contact { margin-top: 10px; font-size: 12px; }

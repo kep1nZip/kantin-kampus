@@ -1,5 +1,5 @@
 // Komunikasi front-end -> back-end lewat protokol HTTP (fetch + JSON).
-const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
 
 export const auth = {
   get token() { return localStorage.getItem('kantin_token'); },
