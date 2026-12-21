@@ -8,8 +8,8 @@ dan **Tentang Tim** (`#/tim`, khusus Tugas 12, data di `src/team.js`).
 
 ## Menjalankan lokal
 ```bash
-npm install
-cp .env.example .env     # Windows: copy .env.example .env
+npm ci
+# alamat API development ada di .env.development
 npm run dev              # http://localhost:5173
 ```
 

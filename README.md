@@ -17,20 +17,22 @@ Aplikasi web pemesanan kantin kampus: pembeli memesan menu dari ponsel, admin me
 
 Fitur lintas entitas: checkout pesanan (User, Menu, Order), batalkan pesanan (Order, Menu), dashboard (User, Menu, Order).
 
+## Halaman Tentang Tim dan Vercel (Tugas 12)
+Front-end punya halaman profil anggota di `#/tim` (data di `frontend/src/team.js`) dan di-deploy ke Vercel. Pengaturan deploy ada di `frontend/README.md`.
+
 ## Menjalankan secara lokal
 **Back-end** (Python 3.10+):
 ```bash
 cd backend
 python3 -m venv venv && source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env
+cp .env.example .env                                   # APP_ENV=development
 python app.py                                          # http://localhost:5000
 ```
 **Front-end** (Node.js 18+):
 ```bash
 cd frontend
-npm install
-cp .env.example .env                                   # atur VITE_API_URL
+npm ci
 npm run dev                                            # http://localhost:5173
 ```
 Akun demo: `admin@kantin.ac.id / admin123` (admin), `budi@student.ac.id / budi123` (pembeli).
@@ -52,8 +54,25 @@ Akun demo: `admin@kantin.ac.id / admin123` (admin), `budi@student.ac.id / budi12
 ## Script Linux
 - `scripts/info.sh` menampilkan info server (OS, CPU, RAM, disk, IP).
 - `scripts/healthcheck.sh` mengecek endpoint `/health`.
-- `scripts/setup-backend.sh` memasang dan menjalankan back-end di EC2 Ubuntu (systemd + gunicorn).
+- `scripts/setup-backend.sh` memasang dan menjalankan back-end di VM Ubuntu (systemd + gunicorn, 1 worker 4 thread).
+- `scripts/setup-frontend.sh` build front-end, memasang Nginx, dan meneruskan `/api` ke back-end (aplikasi diakses di port 80).
+- `scripts/nginx-kantin.conf` konfigurasi Nginx yang dipakai script di atas.
 
 ## Catatan
 Data disimpan di memori proses. Saat server di-restart, data kembali ke isi `data.py`.
-Jika back-end dijalankan lebih dari satu instance, tiap instance memiliki salinan datanya sendiri.
+Karena data dan token login ada di memori, back-end harus dijalankan dengan **1 worker** (gunicorn `-w 1 --threads 4`). Lebih dari satu worker atau instance membuat tiap proses punya data dan sesi sendiri.
+
+## Deploy ke VM (Azure, AWS, dan sejenisnya)
+VM Ubuntu 24.04 dengan port 22 dan 80 terbuka:
+```bash
+git clone https://github.com/<username>/kantin-kampus.git && cd kantin-kampus
+chmod +x scripts/*.sh
+./scripts/setup-backend.sh
+./scripts/setup-frontend.sh
+```
+Buka `http://<IP-publik-VM>`. Panduan lengkap ada di `Panduan_Deploy_Azure.md`.
+
+## Twelve-Factor (Tugas 13)
+- **Codebase:** satu repositori Git untuk front-end dan back-end, dipakai untuk semua deploy (lokal, VM, Vercel).
+- **Dependencies:** Python memakai venv + `backend/requirements.txt` (semua versi dikunci); JavaScript memakai `package.json` + `package-lock.json` (`npm ci`).
+- **Config:** back-end membaca environment variable lewat `backend/config.py` (`APP_ENV`, `HOST`, `PORT`, `FLASK_DEBUG`, `CORS_ORIGINS`). Front-end memakai `.env.development` dan `.env.production`.

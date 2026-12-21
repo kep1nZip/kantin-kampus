@@ -1,24 +1,23 @@
 """Back-end REST API Aplikasi Pemesanan Kantin Kampus (Flask).
 Komunikasi dengan front-end lewat HTTP. Data disimpan di memori (data.py)."""
-import os
 import secrets
+import threading
 from datetime import datetime
 from functools import wraps
 
-from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
 from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import config
 import data
 
-load_dotenv()
-
 app = Flask(__name__)
-origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
-CORS(app, origins=origins)
+if config.CORS_ORIGINS:
+    CORS(app, origins=config.CORS_ORIGINS)
 
 TOKENS = {}  # token -> user_id
+LOCK = threading.RLock()  # data di memori: jaga checkout/batalkan tetap konsisten antar thread
 _next = {"user": 4, "menu": 9, "order": 3}
 
 
@@ -47,6 +46,14 @@ def auth_required(*roles):
             return fn(*a, **kw)
         return wrapper
     return deco
+
+
+def locked(fn):
+    @wraps(fn)
+    def wrapper(*a, **kw):
+        with LOCK:
+            return fn(*a, **kw)
+    return wrapper
 
 
 def to_int(value, name, minimum=0):
@@ -88,7 +95,7 @@ def restore_stock(order):
 # ---------- health ----------
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "time": datetime.now().isoformat(timespec="seconds")})
+    return jsonify({"status": "ok", "env": config.APP_ENV, "time": datetime.now().isoformat(timespec="seconds")})
 
 
 # ---------- auth (entitas User) ----------
@@ -239,6 +246,7 @@ def delete_user(uid):
 # ---------- pesanan (entitas Order; melibatkan User + Menu + Order) ----------
 @app.post("/api/orders")
 @auth_required()
+@locked
 def checkout():
     b = request.get_json(silent=True) or {}
     raw = b.get("items")
@@ -303,6 +311,7 @@ def update_status(oid):
 
 @app.post("/api/orders/<int:oid>/cancel")
 @auth_required()
+@locked
 def cancel_order(oid):
     o = data.ORDERS.get(oid)
     if not o:
@@ -343,5 +352,4 @@ def dashboard():
 
 
 if __name__ == "__main__":
-    app.run(host=os.getenv("HOST", "0.0.0.0"), port=int(os.getenv("PORT", "5000")),
-            debug=os.getenv("FLASK_DEBUG", "0") == "1")
+    app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)

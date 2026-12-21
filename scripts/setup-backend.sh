@@ -14,7 +14,7 @@ cd "$APP_DIR"
 python3 -m venv venv
 ./venv/bin/pip install --upgrade pip
 ./venv/bin/pip install -r requirements.txt
-[ -f .env ] || cp .env.example .env
+[ -f .env ] || printf 'APP_ENV=production\nCORS_ORIGINS=\n' > .env
 
 echo ">> Membuat service systemd (gunicorn, port 5000)"
 sudo tee /etc/systemd/system/kantin-backend.service > /dev/null << UNIT
@@ -25,7 +25,8 @@ After=network.target
 [Service]
 User=$USER
 WorkingDirectory=$APP_DIR
-ExecStart=$APP_DIR/venv/bin/gunicorn -w 2 -b 0.0.0.0:5000 app:app
+# Data dan token disimpan di memori, jadi WAJIB 1 worker (banyak thread). Banyak worker membuat login/data tidak sinkron.
+ExecStart=$APP_DIR/venv/bin/gunicorn -w 1 --threads 4 -b 0.0.0.0:5000 app:app
 Restart=always
 
 [Install]
